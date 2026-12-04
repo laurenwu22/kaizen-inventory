@@ -30,6 +30,7 @@ vi.mock("next/cache", () => ({ refresh: () => {}, revalidatePath: () => {} }));
 const { prisma } = await import("@/lib/db");
 const { signSession } = await import("@/lib/auth/token");
 const actions = await import("@/app/(app)/order-emails/actions");
+const { loadLastOrder } = await import("@/lib/order-email-data");
 
 const tag = `test-oe-${Date.now()}`;
 const ids = { A: "", B: "", admin: "", emp: "", milk: "", oat: "", itemB: "" };
@@ -72,6 +73,7 @@ beforeAll(async () => {
 afterAll(async () => {
   const cafeIds = [ids.A, ids.B];
   await prisma.orderEmail.deleteMany({ where: { cafeId: { in: cafeIds } } });
+  await prisma.submission.deleteMany({ where: { cafeId: { in: cafeIds } } });
   await prisma.item.deleteMany({ where: { section: { cafeId: { in: cafeIds } } } });
   await prisma.section.deleteMany({ where: { cafeId: { in: cafeIds } } });
   await prisma.userCafe.deleteMany({ where: { cafeId: { in: cafeIds } } });
@@ -132,5 +134,32 @@ describe("order emails (admins)", () => {
   it("deletes it", async () => {
     expect((await run(() => actions.deleteOrderEmail(id))).redirect).toBe("/order-emails");
     expect(await prisma.orderEmail.findUnique({ where: { id } })).toBeNull();
+  });
+});
+
+describe("last order (when nothing to order today)", () => {
+  const sub = (date: string, at: string, lines: [string, number][]) =>
+    prisma.submission.create({
+      data: {
+        cafeId: ids.A,
+        userId: ids.admin,
+        businessDate: new Date(date),
+        submittedAt: new Date(at),
+        lines: { create: lines.map(([itemId, n]) => ({ itemId, currentCount: 0, autoOrder: n, finalOrder: n })) },
+      },
+    });
+
+  it("finds the most recent earlier day with something to order, with that day's final amounts", async () => {
+    expect(await loadLastOrder(ids.A, [ids.milk, ids.oat], "2026-11-10")).toBeNull();
+    await sub("2026-11-01", "2026-11-01T17:00:00Z", [[ids.milk, 4], [ids.oat, 1]]);
+    await sub("2026-11-03", "2026-11-03T17:00:00Z", [[ids.milk, 6]]);
+    // Nov 5: ordered, then a later count the same day brought it back to 0.
+    await sub("2026-11-05", "2026-11-05T17:00:00Z", [[ids.milk, 2]]);
+    await sub("2026-11-05", "2026-11-05T19:00:00Z", [[ids.milk, 0]]);
+    expect(await loadLastOrder(ids.A, [ids.milk, ids.oat], "2026-11-10")).toEqual({ date: "2026-11-03", amounts: { [ids.milk]: 6 } });
+    // Only days before the given date count.
+    expect(await loadLastOrder(ids.A, [ids.milk, ids.oat], "2026-11-03")).toEqual({ date: "2026-11-01", amounts: { [ids.milk]: 4, [ids.oat]: 1 } });
+    // Only this email's items.
+    expect(await loadLastOrder(ids.A, [ids.oat], "2026-11-10")).toEqual({ date: "2026-11-01", amounts: { [ids.oat]: 1 } });
   });
 });

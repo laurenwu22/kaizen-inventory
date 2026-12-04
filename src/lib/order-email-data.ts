@@ -3,6 +3,7 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { byPosition } from "@/lib/quantity";
 import { loadLatestEntries } from "@/lib/combined-data";
+import { dateOnly, dateOnlyString } from "@/lib/time";
 import type { PickableSection } from "@/components/order-emails/order-email-form";
 
 /** Today's order per item (latest submission wins), in our units. */
@@ -34,4 +35,37 @@ export async function loadOrderEmails(cafeId: string) {
       },
     },
   });
+}
+
+/**
+ * The most recent earlier day (before `beforeYmd`) when any of these items had
+ * something to order, with that day's amounts (latest submission wins), or
+ * null if they've never been ordered. Used when there's nothing to order today.
+ */
+export async function loadLastOrder(
+  cafeId: string,
+  itemIds: string[],
+  beforeYmd: string,
+): Promise<{ date: string; amounts: Record<string, number> } | null> {
+  if (itemIds.length === 0) return null;
+  const days = await prisma.submission.findMany({
+    where: {
+      cafeId,
+      businessDate: { lt: dateOnly(beforeYmd) },
+      lines: { some: { itemId: { in: itemIds }, finalOrder: { gt: 0 } } },
+    },
+    distinct: ["businessDate"],
+    orderBy: { businessDate: "desc" },
+    select: { businessDate: true },
+    take: 5,
+  });
+  // A later count the same day can bring an item back to 0, so check the
+  // day's final amounts and fall back to the day before if they're all 0.
+  for (const d of days) {
+    const date = dateOnlyString(d.businessDate);
+    const entries = await loadLatestEntries(cafeId, date);
+    const amounts = Object.fromEntries(itemIds.flatMap((id) => ((entries[id]?.finalOrder ?? 0) > 0 ? [[id, entries[id].finalOrder]] : [])));
+    if (Object.keys(amounts).length > 0) return { date, amounts };
+  }
+  return null;
 }

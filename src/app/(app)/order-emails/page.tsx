@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/dal";
 import { buildEmail, supplierAmount } from "@/lib/order-email";
-import { loadOrderEmails, loadTodayAmounts } from "@/lib/order-email-data";
+import { loadLastOrder, loadOrderEmails, loadTodayAmounts } from "@/lib/order-email-data";
 import { formatQty } from "@/lib/quantity";
 import { formatYmd, laDateString } from "@/lib/time";
 import { ContentSpinner, LinkSpinner } from "@/components/spinner";
@@ -16,6 +16,14 @@ async function OrderEmails() {
   const today = laDateString();
   const [emails, amounts] = await Promise.all([loadOrderEmails(current.cafeId), loadTodayAmounts(current.cafeId, today)]);
   const vars = { date: formatYmd(today), cafe: current.cafeName, sender: user.fullName };
+  // Nothing to order today for an email: offer its last order instead.
+  const lastOrders = await Promise.all(
+    emails.map((e) =>
+      e.items.some((i) => (amounts[i.itemId] ?? 0) > 0)
+        ? null
+        : loadLastOrder(current.cafeId, e.items.map((i) => i.itemId), today),
+    ),
+  );
 
   return (
     <>
@@ -37,11 +45,13 @@ async function OrderEmails() {
         </div>
       ) : (
         <ul className="flex flex-col gap-4">
-          {emails.map((e) => {
+          {emails.map((e, idx) => {
+            const last = lastOrders[idx];
+            const source = last?.amounts ?? amounts;
             const lines = e.items.map((i) => ({
               name: i.item.name,
               unit: i.item.unit,
-              amount: amounts[i.itemId] ?? 0,
+              amount: source[i.itemId] ?? 0,
               supplierUnit: i.supplierUnit,
               unitsPer: i.unitsPer === null ? null : Number(i.unitsPer),
             }));
@@ -62,6 +72,12 @@ async function OrderEmails() {
                   </Link>
                 </div>
 
+                {last && (
+                  <p className="mt-3 rounded-xl bg-cream/70 px-3 py-2 text-sm text-ink/70">
+                    Nothing to order today. Showing the last order, from <span className="font-semibold">{formatYmd(last.date)}</span>.
+                  </p>
+                )}
+
                 <ul className="mt-3 divide-y divide-ink/10 border-y border-ink/10 text-sm">
                   {lines.map((l, k) => {
                     const s = supplierAmount(l);
@@ -69,7 +85,7 @@ async function OrderEmails() {
                       <li key={k} className="flex items-baseline justify-between gap-3 py-2">
                         <span className={`min-w-0 break-words ${l.amount > 0 ? "" : "text-ink/45"}`}>{l.name}</span>
                         <span className={`shrink-0 tabular-nums ${l.amount > 0 ? "font-semibold" : "text-ink/45"}`}>
-                          {l.amount > 0 ? `${formatQty(s.amount)} ${s.unit}` : "nothing today"}
+                          {l.amount > 0 ? `${formatQty(s.amount)} ${s.unit}` : last ? "none" : "nothing today"}
                         </span>
                       </li>
                     );
@@ -80,7 +96,7 @@ async function OrderEmails() {
                   {built.hasItems ? (
                     <a href={built.href} className={`${ui.primary} gap-2`}>
                       <MailIcon />
-                      Send email
+                      {last ? "Send last order" : "Send email"}
                     </a>
                   ) : (
                     <>
@@ -88,12 +104,7 @@ async function OrderEmails() {
                         <MailIcon />
                         Send email
                       </span>
-                      <span className="text-sm text-ink/55">
-                        Nothing to order today.{" "}
-                        <a href={built.href} className="font-semibold text-[#7a6535] underline">
-                          Open anyway
-                        </a>
-                      </span>
+                      <span className="text-sm text-ink/55">Nothing to order today, and nothing ordered before.</span>
                     </>
                   )}
                 </div>
@@ -104,7 +115,8 @@ async function OrderEmails() {
       )}
       <p className="mt-4 text-sm text-ink/55">
         Send email opens your phone or computer&apos;s mail app with everything filled in, so you can check it and press
-        send. Amounts come from today&apos;s submitted counts.
+        send. Amounts come from today&apos;s submitted counts. If there&apos;s nothing to order today, the last order is
+        shown instead.
       </p>
     </>
   );
