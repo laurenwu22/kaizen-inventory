@@ -7,6 +7,7 @@ import { useActionState, useState } from "react";
 import type { FormState } from "@/lib/admin/validation";
 import { buildEmail, supplierAmount, type EmailLine } from "@/lib/order-email";
 import { formatQty } from "@/lib/quantity";
+import { SearchInput } from "@/components/search-input";
 import { ui } from "@/components/ui";
 import { FieldError, FormError, SubmitButton } from "@/components/admin/form-bits";
 import { TemplateEditor } from "./template-editor";
@@ -170,7 +171,7 @@ export function OrderEmailForm({
                       onClick={() => update(c.itemId, { open: false, supplierUnit: null, unitsPerText: "" })}
                       className="mt-1 h-9 text-sm font-semibold text-ink/55"
                     >
-                      Use our units instead
+                      Revert to original
                     </button>
                   </div>
                 )}
@@ -178,7 +179,11 @@ export function OrderEmailForm({
             );
           })}
         </ul>
-        <ItemPicker sections={sections} exclude={new Set(chosen.map((c) => c.itemId))} onPick={(itemId) => setChosen((cs) => [...cs, { itemId, supplierUnit: null, unitsPer: null, open: false, unitsPerText: "" }])} />
+        <ItemPicker
+          sections={sections}
+          exclude={new Set(chosen.map((c) => c.itemId))}
+          onAdd={(ids) => setChosen((cs) => [...cs, ...ids.map((itemId) => ({ itemId, supplierUnit: null, unitsPer: null, open: false, unitsPerText: "" }))])}
+        />
         <FieldError state={state} name="items" />
       </div>
 
@@ -186,7 +191,7 @@ export function OrderEmailForm({
         <label className={ui.label} htmlFor="oe-subject">
           Subject
         </label>
-        <TemplateEditor id="oe-subject" label="Subject" value={subject} onChange={setSubject} tokens={["cafe", "date"]} singleLine invalid={!!state.fieldErrors?.subject} />
+        <TemplateEditor id="oe-subject" label="Subject" value={subject} onChange={setSubject} tokens={["date"]} singleLine invalid={!!state.fieldErrors?.subject} />
         <FieldError state={state} name="subject" />
       </div>
 
@@ -194,7 +199,7 @@ export function OrderEmailForm({
         <label className={ui.label} htmlFor="oe-body">
           Message
         </label>
-        <TemplateEditor id="oe-body" label="Message" value={body} onChange={setBody} tokens={["items", "cafe", "date", "sender"]} invalid={!!state.fieldErrors?.body} />
+        <TemplateEditor id="oe-body" label="Message" value={body} onChange={setBody} tokens={["items", "date", "sender"]} invalid={!!state.fieldErrors?.body} />
         {!body.includes("{items}") && <p className="mt-1.5 text-sm font-medium text-[#7a6535]">Tip: add the Item list so the amounts go in the email.</p>}
         <FieldError state={state} name="body" />
       </div>
@@ -292,27 +297,108 @@ function AddressField({ id, label, value, onChange }: { id: string; label: strin
   );
 }
 
-/** "Add an item" dropdown, grouped by section, without items already chosen. */
-function ItemPicker({ sections, exclude, onPick }: { sections: PickableSection[]; exclude: Set<string>; onPick: (id: string) => void }) {
+/**
+ * "+ Add items": a checklist grouped by section (items already on the email
+ * are left out), with select-all per section and a search box for long lists.
+ */
+function ItemPicker({ sections, exclude, onAdd }: { sections: PickableSection[]; exclude: Set<string>; onAdd: (ids: string[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [query, setQuery] = useState("");
   const groups = sections.map((s) => ({ ...s, items: s.items.filter((i) => !exclude.has(i.id)) })).filter((s) => s.items.length > 0);
-  if (groups.length === 0) return null;
+  if (groups.length === 0) return <p className="mt-2 text-sm text-ink/55">Every item at this cafe is on this email.</p>;
+
+  const total = groups.reduce((n, g) => n + g.items.length, 0);
+  const q = query.trim().toLowerCase();
+  const shown = q
+    ? groups.map((g) => ({ ...g, items: g.items.filter((i) => i.name.toLowerCase().includes(q)) })).filter((g) => g.items.length > 0)
+    : groups;
+  const toggle = (ids: string[], on: boolean) =>
+    setPicked((p) => {
+      const next = new Set(p);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  const close = () => {
+    setOpen(false);
+    setPicked(new Set());
+    setQuery("");
+  };
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className={`${ui.secondary} mt-3`}>
+        + Add items
+      </button>
+    );
+  }
   return (
-    <select
-      aria-label="Add an item"
-      value=""
-      onChange={(e) => e.target.value && onPick(e.target.value)}
-      className={`${ui.input} mt-2 cursor-pointer font-semibold text-[#7a6535]`}
-    >
-      <option value="">+ Add an item…</option>
-      {groups.map((s) => (
-        <optgroup key={s.id} label={s.name}>
-          {s.items.map((i) => (
-            <option key={i.id} value={i.id}>
-              {i.name} ({i.unit})
-            </option>
-          ))}
-        </optgroup>
-      ))}
-    </select>
+    <div className="mt-3 rounded-2xl bg-white ring-1 ring-ink/20">
+      <div className="border-b border-ink/10 p-3">
+        <p className="font-semibold">Add items</p>
+        {total > 10 && (
+          <div className="mt-2">
+            <SearchInput value={query} onChange={setQuery} placeholder="Search items" label="Search items to add" />
+          </div>
+        )}
+      </div>
+      <div className="max-h-96 overflow-y-auto px-3 py-2">
+        {shown.length === 0 && <p className="py-3 text-sm text-ink/55">No items match “{query}”.</p>}
+        {shown.map((g) => {
+          const ids = g.items.map((i) => i.id);
+          const all = ids.every((id) => picked.has(id));
+          return (
+            <fieldset key={g.id} className="py-2">
+              <label className="flex min-h-10 cursor-pointer items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={all}
+                  onChange={(e) => toggle(ids, e.target.checked)}
+                  className="h-5 w-5 shrink-0 accent-[#23211e]"
+                />
+                <span className="text-xs font-semibold tracking-[0.12em] text-ink/55 uppercase">{g.name}</span>
+              </label>
+              <ul>
+                {g.items.map((i) => (
+                  <li key={i.id}>
+                    <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg pl-8 active:bg-cream">
+                      <input
+                        type="checkbox"
+                        checked={picked.has(i.id)}
+                        onChange={(e) => toggle([i.id], e.target.checked)}
+                        className="h-5 w-5 shrink-0 accent-[#23211e]"
+                      />
+                      <span className="min-w-0 break-words">
+                        {i.name} <span className="text-sm text-ink/50">({i.unit})</span>
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
+          );
+        })}
+      </div>
+      <div className="flex items-center gap-2 border-t border-ink/10 p-3">
+        <button
+          type="button"
+          disabled={picked.size === 0}
+          onClick={() => {
+            // Keep the cafe's order (section, then item), not the tap order.
+            onAdd(groups.flatMap((g) => g.items.map((i) => i.id)).filter((id) => picked.has(id)));
+            close();
+          }}
+          className={ui.primary}
+        >
+          {picked.size === 0 ? "Add items" : `Add ${picked.size} ${picked.size === 1 ? "item" : "items"}`}
+        </button>
+        <button type="button" onClick={close} className="h-12 px-3 text-sm font-semibold text-ink/60">
+          Cancel
+        </button>
+      </div>
+    </div>
   );
 }

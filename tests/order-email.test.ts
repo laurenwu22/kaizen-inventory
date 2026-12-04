@@ -16,7 +16,7 @@ describe("supplier units", () => {
 
 describe("the email", () => {
   it("lists only items with something to order", () => {
-    expect(itemListText([milk, oat, cream])).toBe("Whole milk – 2 cases\nOat milk – 2 cartons");
+    expect(itemListText([milk, oat, cream])).toBe("• Whole milk – 2 cases\n• Oat milk – 2 cartons");
   });
 
   it("fills placeholders in the subject and message", () => {
@@ -26,10 +26,10 @@ describe("the email", () => {
       { date: "Fri, Dec 4, 2026", cafe: "Luma", sender: "Ana Lopez" },
     );
     expect(e.subject).toBe("Luma milk – Fri, Dec 4, 2026");
-    expect(e.body).toBe("Hi,\n\nWhole milk – 2 cases\nOat milk – 2 cartons\n\nThanks,\nAna Lopez");
+    expect(e.body).toBe("Hi,\n\n• Whole milk – 2 cases\n• Oat milk – 2 cartons\n\nThanks,\nAna Lopez");
     expect(e.hasItems).toBe(true);
     expect(e.href.startsWith("mailto:orders%40straus.com?cc=boss%40kaizen.com&subject=Luma%20milk")).toBe(true);
-    expect(e.href).toContain("Whole%20milk%20%E2%80%93%202%20cases%0D%0AOat%20milk");
+    expect(e.href).toContain("%E2%80%A2%20Whole%20milk%20%E2%80%93%202%20cases%0D%0A%E2%80%A2%20Oat%20milk");
   });
 
   it("knows when there's nothing to order", () => {

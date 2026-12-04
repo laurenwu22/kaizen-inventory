@@ -14,8 +14,8 @@ export const TOKENS = {
 export type Token = keyof typeof TOKENS;
 export const TOKEN_RE = /\{(items|date|cafe|sender)\}/g;
 
-export const DEFAULT_SUBJECT = "{cafe} order – {date}";
-export const DEFAULT_BODY = "Hi,\n\nPlease send the following for {cafe}:\n\n{items}\n\nThank you,\n{sender}";
+export const DEFAULT_SUBJECT = "Order – {date}";
+export const DEFAULT_BODY = "Hi,\n\nPlease send the following:\n\n{items}\n\nThank you,\n{sender}";
 
 export type EmailLine = {
   name: string;
@@ -37,13 +37,13 @@ export function supplierAmount(l: EmailLine): { amount: number; unit: string } {
   return { amount: l.amount, unit: l.unit };
 }
 
-/** One line per item with something to order, e.g. "Whole milk – 2 cases". */
+/** One bulleted line per item with something to order, e.g. "• Whole milk – 2 cases". */
 export function itemListText(lines: EmailLine[]): string {
   return lines
     .filter((l) => l.amount > 0)
     .map((l) => {
       const s = supplierAmount(l);
-      return `${l.name} – ${formatQty(s.amount)} ${s.unit}`.trim();
+      return `• ${l.name} – ${formatQty(s.amount)} ${s.unit}`.trim();
     })
     .join("\n");
 }

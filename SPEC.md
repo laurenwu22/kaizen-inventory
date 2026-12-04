@@ -121,9 +121,9 @@ MILK
 
 **Order emails (admins, in the hamburger menu)**
 
-* Set up once per supplier, per cafe: a **name** (app only, e.g. "Milk – Straus Dairy"), **To** (one or more addresses) and optional **CC**, the **items** on the order, a **subject** and a **message**.
-* Subject and message are templates with placeholders shown as boxed chips: **Item list** (message only), **Date**, **Cafe**, **Your name** (the sender). They're inserted with buttons and deleted like a single character.
-* **Supplier units** per item: e.g. order bananas in "cases" with 4 bunches in one. Amounts convert and always round up to whole supplier units.
+* Set up once per supplier, per cafe: a **name** (app only, e.g. "Milk – Straus Dairy"), **To** (one or more addresses) and optional **CC**, the **items** on the order (added from a checklist grouped by section, several at once), a **subject** and a **message**.
+* Subject and message are templates with placeholders shown as boxed chips: **Item list** and **Your name** (message only) and **Date**. They're inserted with buttons and removed with the chip's × or Backspace. The item list is one bulleted line per item, e.g. "• Whole milk – 2 cases".
+* **Supplier units** per item: e.g. order bananas in "cases" with 4 bunches in one. Amounts convert and always round up to whole supplier units. "Revert to original" goes back to our units.
 * The Order emails page lists each email with today's amounts (latest submitted order per item; items with nothing to order are left out) and a **Send email** button that opens the person's mail app (a mailto: link) with the addresses, subject and message filled in. If nothing needs ordering the button is disabled, with an "Open anyway" link. The app can't tell whether the email was actually sent.
 * Edit page with a live preview using today's amounts (or example amounts), and Delete. Included in Backup & transfer with sections and items.
 
