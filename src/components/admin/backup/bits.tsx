@@ -58,6 +58,7 @@ export function Summary({ counts }: { counts: Record<string, number> }) {
     people: ["person", "people"],
     sections: ["section", "sections"],
     items: ["item", "items"],
+    orderEmails: ["order email", "order emails"],
     submissions: ["submission", "submissions"],
   };
   return (

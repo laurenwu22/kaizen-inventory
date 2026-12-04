@@ -6,13 +6,14 @@
 import { z } from "zod";
 
 export const FORMAT = "kaizen-inventory-backup";
-export const VERSION = 1;
+/** 2 added order emails. Version 1 files still import (with none). */
+export const VERSION = 2;
 
 export const PARTS = ["people", "sections", "history"] as const;
 export type Part = (typeof PARTS)[number];
 export const PART_LABELS: Record<Part, string> = {
   people: "People and roles",
-  sections: "Sections and items",
+  sections: "Sections, items and order emails",
   history: "Order history",
 };
 
@@ -76,6 +77,19 @@ export const sectionSchema = z.object({
   items: z.array(itemSchema),
 });
 
+export const orderEmailBackupSchema = z.object({
+  id,
+  cafeId: id,
+  name,
+  to: z.array(z.string().max(320)),
+  cc: z.array(z.string().max(320)),
+  subject: z.string().max(1000),
+  body: z.string().max(20000),
+  sortOrder: z.number().int(),
+  createdAt: instant,
+  items: z.array(z.object({ itemId: id, supplierUnit: z.string().max(100).nullable(), unitsPer: qty.nullable() })),
+});
+
 export const lineSchema = z.object({
   itemId: id,
   currentCount: qty.nullable(),
@@ -112,6 +126,7 @@ export const backupSchema = z.object({
   cafes: z.array(cafeSchema),
   people: z.array(personSchema),
   sections: z.array(sectionSchema),
+  orderEmails: z.array(orderEmailBackupSchema).default([]),
   submissions: z.array(submissionSchema),
   additions: z.array(additionSchema),
 });
@@ -121,6 +136,7 @@ export type BackupPerson = z.infer<typeof personSchema>;
 export type BackupSection = z.infer<typeof sectionSchema>;
 export type BackupSubmission = z.infer<typeof submissionSchema>;
 export type BackupAddition = z.infer<typeof additionSchema>;
+export type BackupOrderEmail = z.infer<typeof orderEmailBackupSchema>;
 export type Backup = z.infer<typeof backupSchema>;
 
 /** The parts of a backup imported in one go (everything except submissions). */
@@ -128,6 +144,7 @@ export const basePayloadSchema = z.object({
   cafes: z.array(cafeSchema),
   people: z.array(personSchema),
   sections: z.array(sectionSchema),
+  orderEmails: z.array(orderEmailBackupSchema).default([]),
 });
 export type BasePayload = z.infer<typeof basePayloadSchema>;
 
@@ -188,6 +205,7 @@ export function selectFromBackup(backup: Backup, cafeIds: Iterable<string>, part
       cafes: backup.cafes.filter((c) => cafes.has(c.id)),
       people,
       sections: want.has("sections") ? backup.sections.filter((s) => cafes.has(s.cafeId)) : [],
+      orderEmails: want.has("sections") ? backup.orderEmails.filter((e) => cafes.has(e.cafeId)) : [],
     } satisfies BasePayload,
     submissions: want.has("history") ? backup.submissions.filter((s) => cafes.has(s.cafeId)) : [],
     additions: want.has("history") ? backup.additions.filter((a) => cafes.has(a.cafeId)) : [],
@@ -221,12 +239,13 @@ export function batchSubmissions(subs: BackupSubmission[], maxBytes = 600_000, m
   return batches;
 }
 
-export function countBackup(b: Pick<Backup, "cafes" | "people" | "sections" | "submissions">) {
+export function countBackup(b: Pick<Backup, "cafes" | "people" | "sections" | "orderEmails" | "submissions">) {
   return {
     cafes: b.cafes.length,
     people: b.people.length,
     sections: b.sections.length,
     items: b.sections.reduce((n, s) => n + s.items.length, 0),
+    orderEmails: b.orderEmails.length,
     submissions: b.submissions.length,
   };
 }

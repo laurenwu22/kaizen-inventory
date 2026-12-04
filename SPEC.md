@@ -37,7 +37,7 @@
 * Logo, which takes you home (today's count) from any page  
 * Current cafe, with a dropdown switcher if the user has more than one  
 * On the home page only, above today's date: greeting *Welcome back, \[first name\]*, and *Inventory last updated \[date/time\] by \[name\]* for the selected cafe, derived from the most recent submission  
-* Hamburger menu at top: **View today's combined order**, **View order history**, **Create PDF**, and for managers **Backup & transfer**
+* Hamburger menu at top: **View today's combined order**, **View order history**, **Create PDF**, for admins **Order emails**, and for managers **Backup & transfer**
 * **Create PDF** opens a printable count sheet for the selected cafe, a paper backup for counting by hand if the app is down. Options (not printed): the date (default today; future dates let staff print ahead) and Scheduled that day or All sections. "Print / Save as PDF" opens the browser's print dialog.
   * The sheet: cafe, date, a blank for Counted by, then one table per section in admin order with Item, Unit, Min, Max (that day's amounts), and blank Count, Plenty checkbox and To order columns. The order rule is printed at the bottom. US Letter, sections kept whole on a page, page numbers. Always blank: submitted counts are never printed.
 
@@ -119,10 +119,18 @@ MILK
 
 * Create a cafe: name it and pick people from the other cafes to add, with Employee or Admin at the new cafe. It appears in everyone's cafe switcher right away and starts with no sections.
 
+**Order emails (admins, in the hamburger menu)**
+
+* Set up once per supplier, per cafe: a **name** (app only, e.g. "Milk – Straus Dairy"), **To** (one or more addresses) and optional **CC**, the **items** on the order, a **subject** and a **message**.
+* Subject and message are templates with placeholders shown as boxed chips: **Item list** (message only), **Date**, **Cafe**, **Your name** (the sender). They're inserted with buttons and deleted like a single character.
+* **Supplier units** per item: e.g. order bananas in "cases" with 4 bunches in one. Amounts convert and always round up to whole supplier units.
+* The Order emails page lists each email with today's amounts (latest submitted order per item; items with nothing to order are left out) and a **Send email** button that opens the person's mail app (a mailto: link) with the addresses, subject and message filled in. If nothing needs ordering the button is disabled, with an "Open anyway" link. The app can't tell whether the email was actually sent.
+* Edit page with a live preview using today's amounts (or example amounts), and Delete. Included in Backup & transfer with sections and items.
+
 **Backup & transfer (managers, in the hamburger menu)**
 
 * Lets the whole site move to a new database or new accounts with nothing lost, and serves as a backup.
-* **Export:** choose cafes and what to include: People and roles (names, PINs, managers, roles), Sections and items (days, one-time dates, items, units, every min/max), Order history (submissions, counts, Plenty, manual edits, "Added by"), with an optional history date range. History always brings the people and sections it refers to. Downloads one JSON file (format version 1) that keeps original ids and timestamps. Every manager is included in a People export. The file contains PINs and must be kept private.
+* **Export:** choose cafes and what to include: People and roles (names, PINs, managers, roles), Sections, items and order emails (days, one-time dates, items, units, every min/max, order emails), Order history (submissions, counts, Plenty, manual edits, "Added by"), with an optional history date range. History always brings the people and sections it refers to. Downloads one JSON file (format version 1) that keeps original ids and timestamps. Every manager is included in a People export. The file contains PINs and must be kept private.
 * **Import:** choose a file, then cafes, parts, and what to do with records already here: **Keep what's here** (only add what's missing) or **Update to match the file** (overwrite matching people, sections, items and amounts). A preview shows exactly what will change before anything is saved.
 * Matching: cafes by id or name; people by id, or the same PIN and the same name (a PIN that belongs to a different person here is a problem and that person and their history are skipped); sections and items by id or by name within their cafe or section; submissions by id, never doubled. Importing the same file twice changes nothing, and an interrupted import can simply be run again.
 * Data moves in small batches, so large histories aren't limited by request size. Sign-in attempt logs and sessions are not included; everyone signs in again after a move.

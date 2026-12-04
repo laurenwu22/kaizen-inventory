@@ -314,6 +314,7 @@ function CountsList({ counts }: { counts: BaseResult["counts"] }) {
     tallyText(counts.people, "person", "people"),
     tallyText(counts.sections, "section", "sections"),
     tallyText(counts.items, "item", "items"),
+    tallyText(counts.orderEmails, "order email", "order emails"),
   ].filter(Boolean);
   return (
     <>

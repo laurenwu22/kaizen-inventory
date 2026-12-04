@@ -67,6 +67,7 @@ export function ExportPanel({ cafes, today }: { cafes: { id: string; name: strin
         cafes: base.cafes,
         people: base.people,
         sections: base.sections,
+        orderEmails: base.orderEmails,
         submissions,
         additions: base.additions,
       };
@@ -117,7 +118,7 @@ export function ExportPanel({ cafes, today }: { cafes: { id: string; name: strin
                   : p === "people"
                     ? "Names, PINs, managers, and roles at the chosen cafes."
                     : p === "sections"
-                      ? "Sections, days, one-time dates, items, units and every min/max."
+                      ? "Sections, days, one-time dates, items, units, every min/max, and order emails."
                       : "Every submission and count, Plenty, manual edits and “Added by”."
               }
               onChange={(on) => setChosen((s) => toggle(s, p, on))}

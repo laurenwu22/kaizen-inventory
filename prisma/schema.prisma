@@ -39,6 +39,7 @@ model Cafe {
   sections    Section[]
   submissions Submission[]
   additions   DayAddition[]
+  orderEmails OrderEmail[]
 }
 
 model User {
@@ -116,6 +117,7 @@ model Item {
   rules     QuantityRule[]
   lines     SubmissionLine[]
   additions DayAddition[]
+  emailUses OrderEmailItem[]
 
   // CSV import matches on (section name, item name).
   @@unique([sectionId, name])
@@ -206,4 +208,41 @@ model DayAddition {
 
   @@unique([cafeId, businessDate, sectionId, itemId])
   @@index([cafeId, businessDate])
+}
+
+/// An email to a supplier that admins set up once and send from the app.
+/// "Send email" opens the person's mail app with this filled in: subject and
+/// body are templates where {items}, {date}, {cafe} and {sender} are replaced.
+model OrderEmail {
+  id        String           @id @default(cuid())
+  cafeId    String
+  /// For the app only, e.g. "Milk – Straus Dairy".
+  name      String
+  to        String[]
+  cc        String[]         @default([])
+  subject   String
+  body      String
+  sortOrder Int              @default(0)
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @db.Timestamptz(3)
+  cafe      Cafe             @relation(fields: [cafeId], references: [id], onDelete: Cascade)
+  items     OrderEmailItem[]
+
+  @@index([cafeId])
+}
+
+/// An item on an order email, optionally ordered in the supplier's units
+/// (e.g. "cases", 1 case = 4 of our gallons; amounts round up).
+model OrderEmailItem {
+  orderEmailId String
+  itemId       String
+  sortOrder    Int        @default(0)
+  supplierUnit String?
+  /// How many of our units are in one supplier unit. Set with supplierUnit.
+  unitsPer     Decimal?   @db.Decimal(10, 2)
+  orderEmail   OrderEmail @relation(fields: [orderEmailId], references: [id], onDelete: Cascade)
+  item         Item       @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@id([orderEmailId, itemId])
+  @@index([itemId])
 }

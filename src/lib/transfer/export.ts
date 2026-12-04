@@ -8,6 +8,7 @@ import {
   withDependencies,
   type BackupAddition,
   type BackupCafe,
+  type BackupOrderEmail,
   type BackupPerson,
   type BackupSection,
   type BackupSubmission,
@@ -28,6 +29,7 @@ export async function exportBase(o: ExportOptions): Promise<{
   cafes: BackupCafe[];
   people: BackupPerson[];
   sections: BackupSection[];
+  orderEmails: BackupOrderEmail[];
   additions: BackupAddition[];
   submissionCount: number;
 }> {
@@ -70,6 +72,27 @@ export async function exportBase(o: ExportOptions): Promise<{
             max: Number(r.max),
           })),
         })),
+    }));
+  }
+
+  let orderEmails: BackupOrderEmail[] = [];
+  if (parts.has("sections")) {
+    const rows = await prisma.orderEmail.findMany({
+      where: { cafeId: { in: cafeIds } },
+      include: { items: { orderBy: { sortOrder: "asc" } } },
+      orderBy: [{ cafeId: "asc" }, { sortOrder: "asc" }],
+    });
+    orderEmails = rows.map((e) => ({
+      id: e.id,
+      cafeId: e.cafeId,
+      name: e.name,
+      to: e.to,
+      cc: e.cc,
+      subject: e.subject,
+      body: e.body,
+      sortOrder: e.sortOrder,
+      createdAt: e.createdAt.toISOString(),
+      items: e.items.map((i) => ({ itemId: i.itemId, supplierUnit: i.supplierUnit, unitsPer: i.unitsPer === null ? null : Number(i.unitsPer) })),
     }));
   }
 
@@ -121,6 +144,7 @@ export async function exportBase(o: ExportOptions): Promise<{
     cafes: cafes.map((c) => ({ id: c.id, name: c.name, createdAt: c.createdAt.toISOString() })),
     people,
     sections,
+    orderEmails,
     additions,
     submissionCount,
   };

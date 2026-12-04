@@ -24,7 +24,7 @@ export type ImportMode = "keep" | "update";
 export type Tally = { added: number; updated: number; kept: number };
 export type BaseResult = {
   maps: IdMaps;
-  counts: { cafes: Tally; people: Tally; sections: Tally; items: Tally };
+  counts: { cafes: Tally; people: Tally; sections: Tally; items: Tally; orderEmails: Tally };
   problems: string[];
 };
 
@@ -63,7 +63,7 @@ export async function previewBase(payload: BasePayload, mode: ImportMode): Promi
 async function mergeBase(tx: Tx, payload: BasePayload, mode: ImportMode): Promise<BaseResult> {
   const update = mode === "update";
   const maps: IdMaps = { cafes: {}, people: {}, sections: {}, items: {} };
-  const counts = { cafes: tally(), people: tally(), sections: tally(), items: tally() };
+  const counts = { cafes: tally(), people: tally(), sections: tally(), items: tally(), orderEmails: tally() };
   const problems: string[] = [];
 
   // ---- Cafes
@@ -175,6 +175,7 @@ async function mergeBase(tx: Tx, payload: BasePayload, mode: ImportMode): Promis
 
   // ---- Sections, items, amounts
   await mergeSections(tx, payload.sections, maps, counts, problems, update);
+  await mergeOrderEmails(tx, payload.orderEmails, maps, counts, update);
 
   if (update) await assertActiveManager(tx);
   return { maps, counts, problems };
@@ -314,6 +315,49 @@ async function mergeSections(
   if (newItems.length) await tx.item.createMany({ data: newItems });
   if (rulesToReplace.length) await tx.quantityRule.deleteMany({ where: { itemId: { in: rulesToReplace } } });
   if (newRules.length) await tx.quantityRule.createMany({ data: newRules, skipDuplicates: true });
+}
+
+/**
+ * Order emails: same id in the same cafe, else same name in that cafe. Items
+ * that weren't imported are left off the email.
+ */
+async function mergeOrderEmails(
+  tx: Tx,
+  emails: BasePayload["orderEmails"],
+  maps: IdMaps,
+  counts: BaseResult["counts"],
+  update: boolean,
+) {
+  if (emails.length === 0) return;
+  const cafeIds = [...new Set(Object.values(maps.cafes))];
+  const [byIdRows, inCafes] = await Promise.all([
+    tx.orderEmail.findMany({ where: { id: { in: emails.map((e) => e.id) } } }),
+    tx.orderEmail.findMany({ where: { cafeId: { in: cafeIds } } }),
+  ]);
+  const byId = new Map(byIdRows.map((e) => [e.id, e]));
+  const byName = new Map(inCafes.map((e) => [`${e.cafeId}|${e.name}`, e]));
+  for (const e of emails) {
+    const cafeId = maps.cafes[e.cafeId];
+    if (!cafeId) continue;
+    const items = e.items
+      .filter((i) => maps.items[i.itemId])
+      .map((i, sortOrder) => ({ itemId: maps.items[i.itemId], sortOrder, supplierUnit: i.supplierUnit, unitsPer: i.supplierUnit ? i.unitsPer : null }));
+    const fields = { name: e.name, to: e.to, cc: e.cc, subject: e.subject, body: e.body, sortOrder: e.sortOrder };
+    const hit = byId.get(e.id);
+    const match = hit && hit.cafeId === cafeId ? hit : byName.get(`${cafeId}|${e.name}`);
+    if (match) {
+      if (update) {
+        await tx.orderEmailItem.deleteMany({ where: { orderEmailId: match.id } });
+        await tx.orderEmail.update({ where: { id: match.id }, data: { ...fields, items: { create: items } } });
+        counts.orderEmails.updated++;
+      } else counts.orderEmails.kept++;
+    } else {
+      await tx.orderEmail.create({
+        data: { ...(hit ? {} : { id: e.id }), cafeId, ...fields, createdAt: new Date(e.createdAt), items: { create: items } },
+      });
+      counts.orderEmails.added++;
+    }
+  }
 }
 
 /** Submission ids from the list that are already in this database. */

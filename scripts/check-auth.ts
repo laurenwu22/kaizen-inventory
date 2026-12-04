@@ -122,6 +122,13 @@ async function main() {
     r = await visit(`/admin/sections/${sectionB.id}`, await tok(admin.id, cafeA.id));
     check("admin at A: cafe B's section page is not found", !r.body.includes("Check B") && (r.status === 404 || r.body.includes("NEXT_HTTP_ERROR_FALLBACK;404") || r.body.includes("could not be found")), `got ${r.status}`);
 
+    // Order emails are for admins
+    r = await visit("/order-emails", good);
+    check("employee: /order-emails -> /inventory", r.redirectTo === "/inventory", `got ${r.status} ${r.redirectTo}`);
+    check("employee: no Order emails menu item", !(await visit("/inventory", good)).body.includes('href="/order-emails"'));
+    r = await visit("/order-emails", await tok(admin.id, cafeA.id));
+    check("admin: /order-emails renders", r.status === 200 && !r.redirectTo && r.body.includes("Order emails"), `got ${r.status} ${r.redirectTo}`);
+
     // Employees and Cafes are for managers only
     for (const path of ["/admin/employees", "/admin/cafes", "/backup"]) {
       r = await visit(path, await tok(admin.id, cafeA.id));

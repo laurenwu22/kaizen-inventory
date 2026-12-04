@@ -62,6 +62,7 @@ async function exportAll(parts = [...fmt.PARTS]): Promise<Backup> {
     // their temporary managers must not be re-created by this import.
     people: base.people.filter((p) => p.firstName.startsWith(tag)),
     sections: base.sections,
+    orderEmails: base.orderEmails,
     submissions,
     additions: base.additions,
   };
@@ -85,6 +86,7 @@ const strip = (b: Backup) => ({
   cafes: b.cafes,
   people: b.people.filter((p) => p.firstName.startsWith(tag)),
   sections: b.sections,
+  orderEmails: b.orderEmails,
   submissions: [...b.submissions].sort((x, y) => x.id.localeCompare(y.id)),
   additions: b.additions,
 });
@@ -93,6 +95,7 @@ async function wipeTestCafe() {
   const cafeIds = (await prisma.cafe.findMany({ where: { name: { startsWith: tag } }, select: { id: true } })).map((c) => c.id);
   await prisma.submission.deleteMany({ where: { cafeId: { in: cafeIds } } });
   await prisma.dayAddition.deleteMany({ where: { cafeId: { in: cafeIds } } });
+  await prisma.orderEmail.deleteMany({ where: { cafeId: { in: cafeIds } } });
   await prisma.quantityRule.deleteMany({ where: { item: { section: { cafeId: { in: cafeIds } } } } });
   await prisma.item.deleteMany({ where: { section: { cafeId: { in: cafeIds } } } });
   await prisma.sectionExtraDate.deleteMany({ where: { section: { cafeId: { in: cafeIds } } } });
@@ -158,6 +161,17 @@ beforeAll(async () => {
     data: { cafeId: cafe.id, userId: ids.ben, businessDate: new Date("2026-11-21"), lines: { create: [{ itemId: ids.bananas, currentCount: 3, autoOrder: 0, finalOrder: 0 }] } },
   });
   await prisma.dayAddition.create({ data: { cafeId: cafe.id, businessDate: new Date("2026-11-21"), sectionId: section.id, addedById: ids.ben } });
+  await prisma.orderEmail.create({
+    data: {
+      cafeId: cafe.id,
+      name: "Fruit – Test Supplier",
+      to: ["orders@supplier.test", "backup@supplier.test"],
+      cc: ["boss@kaizen.test"],
+      subject: "{cafe} order – {date}",
+      body: "Hi,\n\n{items}\n\n{sender}",
+      items: { create: [{ itemId: ids.bananas, sortOrder: 0, supplierUnit: "cases", unitsPer: 2.5 }, { itemId: ids.limes, sortOrder: 1 }] },
+    },
+  });
   // The manager works from another cafe, so deleting the test cafe doesn't end their session.
   ids.home = (await prisma.cafe.create({ data: { name: `home-${tag}` } })).id;
   await as(ids.manager, ids.home);
@@ -185,6 +199,11 @@ describe("backup round trip", () => {
     expect(s.sections[0].extraDates).toEqual(["2026-12-24"]);
     expect(s.submissions).toHaveLength(2);
     expect(s.additions).toHaveLength(1);
+    expect(s.orderEmails).toHaveLength(1);
+    expect(s.orderEmails[0].items).toEqual([
+      { itemId: ids.bananas, supplierUnit: "cases", unitsPer: 2.5 },
+      { itemId: ids.limes, supplierUnit: null, unitsPer: null },
+    ]);
     // It's a valid file.
     expect("backup" in fmt.parseBackup(JSON.stringify(original))).toBe(true);
   });
@@ -269,6 +288,12 @@ describe("reading files", () => {
     expect(fmt.parseBackup(JSON.stringify({ format: "other" }))).toEqual({ error: expect.stringContaining("isn't a Kaizen backup") });
     expect(fmt.parseBackup(JSON.stringify({ format: fmt.FORMAT, version: 99 }))).toEqual({ error: expect.stringContaining("newer version") });
     expect(fmt.parseBackup(JSON.stringify({ format: fmt.FORMAT, version: 1, cafes: "x" }))).toEqual({ error: expect.stringContaining("damaged") });
+  });
+
+  it("still reads version 1 files (from before order emails)", () => {
+    const v1 = { format: fmt.FORMAT, version: 1, exportedAt: new Date().toISOString(), parts: ["sections"], historyRange: null, cafes: [], people: [], sections: [], submissions: [], additions: [] };
+    const r = fmt.parseBackup(JSON.stringify(v1));
+    expect("backup" in r && r.backup.orderEmails).toEqual([]);
   });
 
   it("history brings people and sections with it", () => {

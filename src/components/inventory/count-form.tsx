@@ -397,7 +397,7 @@ function CountRow({
       </div>
       <div className="flex items-end gap-3">
         <div className="min-w-0 flex-[3]">
-          <div className="mb-1.5 flex items-center justify-between gap-2">
+          <div className="mb-3 flex items-center justify-between gap-2">
             <label className="block text-xs font-semibold text-ink/55" htmlFor={`count-${item.id}`}>
               Current stock
             </label>
@@ -406,7 +406,7 @@ function CountRow({
               onClick={onPlenty}
               aria-pressed={plenty}
               title="Obviously above the minimum: skip counting"
-              className={`-my-1 flex h-10 items-center gap-1 rounded-full px-3.5 text-xs font-semibold ${
+              className={`flex h-10 items-center gap-1 rounded-full px-3.5 text-xs font-semibold ${
                 plenty ? "bg-[#e3eee4] text-[#3f6b47] ring-1 ring-[#9fc2a5]" : "text-ink/60 ring-1 ring-ink/15 active:bg-cream"
               }`}
             >
@@ -458,7 +458,7 @@ function CountRow({
           )}
         </div>
         <div className="min-w-0 flex-[2]">
-          <div className="mb-1.5 flex h-8 items-center justify-between gap-2">
+          <div className="mb-3 flex h-10 items-center justify-between gap-2">
             <label className="block text-xs font-semibold text-ink/55" htmlFor={`order-${item.id}`}>
               To order
             </label>
