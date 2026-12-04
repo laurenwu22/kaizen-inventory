@@ -29,7 +29,7 @@ export function ItemSearch({ items }: { items: ItemHistory[] }) {
             const body = (
               <>
                 <span className="flex items-center gap-2">
-                  <span className="truncate font-semibold">{i.name}</span>
+                  <span className="min-w-0 font-semibold break-words">{i.name}</span>
                   {i.inactive && <span className="rounded-full bg-cream px-2 py-0.5 text-xs font-semibold text-ink/55">Inactive</span>}
                   <span className="ml-auto shrink-0 text-xs text-ink/45">{i.section}</span>
                 </span>

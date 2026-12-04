@@ -33,14 +33,14 @@ export function EmployeeList({ rows }: { rows: EmployeeRow[] }) {
           <li key={r.id}>
             <Link href={`/admin/employees/${r.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-cream">
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2">
-                  <span className="truncate font-semibold">{r.name}</span>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span className="font-semibold break-words">{r.name}</span>
                   {r.isYou && <span className="text-sm text-ink/50">(you)</span>}
                   {r.isManager && (
                     <span className="shrink-0 rounded-full bg-gold/15 px-2 py-0.5 text-xs font-semibold text-[#6b5830]">Manager</span>
                   )}
                 </span>
-                <span className="block truncate text-sm text-ink/55">
+                <span className="block text-sm break-words text-ink/55">
                   {r.cafes.length ? r.cafes.join(", ") : r.isManager ? "All cafes" : "No cafes"}
                 </span>
               </span>

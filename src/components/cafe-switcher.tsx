@@ -16,7 +16,7 @@ export function CafeSwitcher({ current, cafes }: { current: string; cafes: { id:
         name="cafeId"
         defaultValue={current}
         onChange={(e) => e.currentTarget.form?.requestSubmit()}
-        className="h-9 appearance-none rounded-full bg-paper/70 bg-[length:16px] bg-[right_0.75rem_center] bg-no-repeat pr-9 pl-3 text-sm font-medium text-ink ring-1 ring-ink/15"
+        className="h-9 appearance-none rounded-full bg-paper/70 bg-[length:16px] bg-[right_0.75rem_center] bg-no-repeat pr-9 pl-3 text-base font-medium text-ink ring-1 ring-ink/15"
         style={{ backgroundImage: CHEVRON }}
       >
         {cafes.map((c) => (

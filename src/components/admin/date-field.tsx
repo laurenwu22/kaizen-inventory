@@ -55,7 +55,7 @@ export function DateField({
             e.currentTarget.showPicker?.();
           } catch {}
         }}
-        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+        className="absolute inset-0 h-full w-full cursor-pointer text-base opacity-0"
       />
     </div>
   );

@@ -28,7 +28,7 @@ export function CombinedOrderDetails({
           {order.submissions.map((s, i) => (
             <span key={i}>
               {i > 0 && ", "}
-              <span className="font-semibold">{s.by}</span> <span className="text-ink/55">({formatLaTime(s.at)})</span>
+              <span className="font-semibold">{s.by}</span> <span className="whitespace-nowrap text-ink/55">({formatLaTime(s.at)})</span>
             </span>
           ))}
         </p>
@@ -45,7 +45,7 @@ export function CombinedOrderDetails({
                   <span className="min-w-0">
                     <span className="block font-medium">{l.name}</span>
                     <span className="block text-xs text-ink/50">
-                      counted by {l.countedBy}, {formatLaTime(l.countedAt)}
+                      counted by {l.countedBy}, <span className="whitespace-nowrap">{formatLaTime(l.countedAt)}</span>
                     </span>
                   </span>
                   <span className="shrink-0 font-semibold">

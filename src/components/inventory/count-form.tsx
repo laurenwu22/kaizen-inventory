@@ -234,10 +234,10 @@ export function CountForm({
                 type="button"
                 onClick={() => setCollapsed((c) => ({ ...c, [section.id]: !isCollapsed }))}
                 aria-expanded={!isCollapsed}
-                className="flex min-h-14 w-full items-center gap-3 px-4 text-left active:bg-cream"
+                className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left active:bg-cream"
               >
                 <span aria-hidden className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ backgroundColor: section.color }} />
-                <span className="min-w-0 flex-1 truncate text-lg font-bold">{section.name}</span>
+                <span className="min-w-0 flex-1 text-lg leading-snug font-bold break-words">{section.name}</span>
                 {added && (
                   <span className="shrink-0 rounded-full bg-gold/15 px-2 py-0.5 text-xs font-semibold text-[#6b5830]">
                     {addedBy ? `Added by ${addedBy}` : "Added"}
@@ -379,13 +379,13 @@ function CountRow({
   return (
     <li className="px-4 py-3">
       <div className="mb-2 flex items-baseline justify-between gap-3">
-        <span className="min-w-0 truncate">
+        <span className="min-w-0 break-words">
           <span className="font-semibold">{item.name}</span>
           {changed && source ? (
             <span className="ml-2 text-xs font-semibold text-[#7a6535]">Edited</span>
           ) : (
             source && (
-              <span className="ml-2 text-xs text-ink/45">
+              <span className="ml-2 inline-block text-xs whitespace-nowrap text-ink/45">
                 {source.by} · {formatLaTime(new Date(source.at))}
               </span>
             )
@@ -406,7 +406,7 @@ function CountRow({
               onClick={onPlenty}
               aria-pressed={plenty}
               title="Obviously above the minimum: skip counting"
-              className={`flex h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold ${
+              className={`-my-1 flex h-10 items-center gap-1 rounded-full px-3.5 text-xs font-semibold ${
                 plenty ? "bg-[#e3eee4] text-[#3f6b47] ring-1 ring-[#9fc2a5]" : "text-ink/60 ring-1 ring-ink/15 active:bg-cream"
               }`}
             >
@@ -530,7 +530,7 @@ function AddMore({
             results.map(({ item, section }) => (
               <li key={item.id} className="flex items-center gap-3 px-4 py-2">
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{item.name}</span>
+                  <span className="block font-semibold break-words">{item.name}</span>
                   <span className="block truncate text-sm text-ink/55">{section.name}</span>
                 </span>
                 <button
@@ -554,7 +554,7 @@ function AddMore({
         <div key={s.id} className="flex items-center gap-3 rounded-2xl bg-cream/60 p-3 pl-4 ring-1 ring-ink/5">
           <span aria-hidden className="h-3 w-3 shrink-0 rounded-full opacity-60" style={{ backgroundColor: s.color }} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-semibold text-ink/55">{s.name}</span>
+            <span className="block font-semibold break-words text-ink/55">{s.name}</span>
             <span className="block text-sm text-ink/45">
               Not scheduled today · {s.items.length} item{s.items.length === 1 ? "" : "s"}
             </span>

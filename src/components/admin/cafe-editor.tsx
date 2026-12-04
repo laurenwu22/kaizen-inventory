@@ -85,7 +85,7 @@ function CafeEditor({
                       {p.name}
                       {p.isManager && <span className="ml-2 text-xs font-semibold text-[#7a6535]">Manager</span>}
                     </span>
-                    <span className="block truncate text-sm text-ink/50">{p.where}</span>
+                    <span className="block text-sm break-words text-ink/50">{p.where}</span>
                   </span>
                 </label>
                 {role && (

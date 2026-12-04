@@ -54,7 +54,7 @@ async function SectionsAdmin() {
               <span className="flex items-center gap-3">
                 <ColorDot color={s.color} size={14} />
                 <span className="min-w-0">
-                  <span className="block truncate font-semibold">{s.name}</span>
+                  <span className="block font-semibold break-words">{s.name}</span>
                   <span className="block truncate text-sm text-ink/60">
                     {[
                       describeDays(s.daysOfWeek),
@@ -83,7 +83,7 @@ async function SectionsAdmin() {
               <li key={s.id} className="flex items-center gap-3 rounded-2xl bg-cream/70 p-3 pl-4">
                 <Link href={`/admin/sections/${s.id}`} className="flex min-w-0 flex-1 items-center gap-3 text-ink/60">
                   <ColorDot color={s.color} />
-                  <span className="truncate">{s.name}</span>
+                  <span className="min-w-0 break-words">{s.name}</span>
                 </Link>
                 <form action={setSectionActive}>
                   <input type="hidden" name="sectionId" value={s.id} />

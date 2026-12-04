@@ -82,7 +82,7 @@ async function SectionAdmin({ params }: { params: Promise<{ id: string }> }) {
                   href: `/admin/items/${item.id}`,
                   content: (
                     <>
-                      <span className="block truncate font-semibold">{item.name}</span>
+                      <span className="block font-semibold break-words">{item.name}</span>
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink/60">
                         <span>
                           {def ? `${formatQty(def.min)}–${formatQty(def.max)} ${item.unit}` : "No default set"}
